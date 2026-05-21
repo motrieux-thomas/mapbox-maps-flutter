@@ -80,9 +80,21 @@ final class CustomHttpServiceInterceptor: HttpServiceInterceptorInterface {
         channel: FlutterMethodChannel,
         continuation: @escaping HttpServiceInterceptorRequestContinuation
     ) {
+        // MBXHttpMethod bridges to Swift as an Int-backed enum, so .rawValue is
+        // Int. The Dart side (HttpInterceptorRequest.fromMap) casts
+        // map['method'] as String and throws on every call, dropping every
+        // transformer return value. Serialize as a String here to match Dart's
+        // contract and what HttpInterceptorRequest.toMap() produces.
+        let methodString: String
+        switch request.method {
+        case .get: methodString = "GET"
+        case .post: methodString = "POST"
+        case .head: methodString = "HEAD"
+        @unknown default: methodString = "GET"
+        }
         let requestMap: [String: Any?] = [
             "url": request.url,
-            "method": request.method.rawValue,
+            "method": methodString,
             "headers": currentHeaders,
             "body": request.body,
         ]
